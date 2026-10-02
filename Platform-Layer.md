@@ -42,18 +42,43 @@
 
 ## 2. cluster-ops —— 集群运营控制面
 
-`crates/cluster-ops` 是独立进程（持 `cluster_ops_db`），提供：
+`crates/cluster-ops` 是独立进程（持 `cluster_ops_db`），核心是 **realm 生命周期编排**（realm = 集群分片/租户单元）。
 
-| 模块 | 职责 |
-|---|---|
-| `service.rs` | gRPC 服务实现 |
-| `operators.rs` | 管控操作（部署、扩缩容、升级） |
-| `state.rs` | 集群与节点状态机 |
-| `feature_adapter.rs` | 每功能原子升级（PFAU）适配 |
-| `olu_reporter.rs` | OLU 运维负荷预算上报 |
-| `metrics.rs` | 控制面指标 |
-| `merge.rs` | 状态合并 |
-| `archive.rs` | 历史归档 |
+```
+src/
+├── main.rs / lib.rs / db.rs / entity.rs / error.rs / proto.rs / repository.rs / service.rs
+└── realm_lifecycle/
+    ├── service.rs            # 生命周期 gRPC 服务
+    ├── operators.rs          # 管控操作执行
+    ├── state.rs              # 生命周期状态机
+    ├── feature_adapter.rs    # 每功能原子升级（PFAU）适配
+    ├── olu_reporter.rs       # OLU 运维负荷预算上报
+    ├── metrics.rs            # 控制面指标
+    ├── plans/                # 变更计划（先算后执行）
+    │   ├── new_realm_plan / retire_plan / scale_plan / split_plan
+    │   ├── merge_plan / archive_plan
+    │   ├── archive_policy            # 归档策略
+    │   ├── merge_conflict_rule_set_v2 # 合并冲突规则集
+    │   └── realm_lifecycle_run       # 一次生命周期运行
+    ├── operations/           # 计划的实际执行
+    │   └── new_realm / retire / scale / split / merge / archive
+    └── tests/
+        ├── ut_saga.rs            # 生命周期 Saga
+        └── ut_state_machine.rs   # 状态机
+```
+
+### plans / operations 分离
+
+这是本域的关键设计：**先算（plan）后执行（operations）**。
+
+| 阶段 | 产出 | 可否回退 |
+|---|---|---|
+| `plans/` | 完整变更计划 + 冲突规则判定 + 归档策略 | 可 —— 执行前不触碰数据 |
+| `operations/` | 实际执行动作 | 不可 —— 需靠 Saga 补偿 |
+
+对 `scale` / `split` / `merge` 这类不可逆操作，先产出可审阅的计划再执行，避免把"做了一半"的集群状态写进数据库。
+
+`merge_conflict_rule_set_v2` 与 `archive_policy` 把冲突判定与归档判定从执行逻辑中抽出，作为可版本化、可回归的规则集。
 
 ### 契约
 
@@ -87,7 +112,7 @@ ClusterOpsService 采用 **Active-Active** 部署，配合 **all-reachable** 的
 | `contract.rs` | 插件合约校验（宿主 API 面、版本兼容） |
 | `error.rs` | 错误类型 |
 
-测试覆盖：`tests/ut_coc_policy_wasm.rs`（策略校验）、`tests/ut_wasm_host_extra.rs`（宿主）、`tests/ut_registry_extra.rs`（注册表）、`tests/it_gateway_lifecycle.rs`（网关生命周期）、`tests/ut_proptest.rs`（属性测试）。
+测试共 6 个文件：`tests/ut.rs`（主单元测试）、`tests/ut_coc_policy_wasm.rs`（策略校验）、`tests/ut_wasm_host_extra.rs`（宿主）、`tests/ut_registry_extra.rs`（注册表）、`tests/ut_proptest.rs`（属性测试）、`tests/it_gateway_lifecycle.rs`（网关生命周期集成测试）。
 
 详见 [Plugin Function Plane](Plugin-Function-Plane)。
 

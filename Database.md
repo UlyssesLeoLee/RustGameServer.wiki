@@ -47,6 +47,7 @@
 
 ```
 crates/player-service/migrations/
+crates/player-service/tests/migrations/   # 测试专用迁移，与运行时库分离
 crates/economy-service/migrations/
 crates/match-service/migrations/
 crates/social-service/migrations/
@@ -59,6 +60,8 @@ crates/leaderboard-service/migrations/
 crates/replay-service/migrations/
 crates/rgs-asset-download/migrations/
 ```
+
+共 13 个迁移目录。`player-service` 的测试迁移与运行时迁移分开存放，使集成测试可以从干净的 schema 起步。
 
 编码规范见 `RGS-IMPL-002_PG_编码规范_v0.1.md`。
 

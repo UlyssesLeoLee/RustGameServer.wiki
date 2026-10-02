@@ -60,7 +60,7 @@ docker compose -f docker/observability/docker-observability.yml up -d
 | 数据库 | 连接池使用率、查询延迟、事务回滚数 |
 | Outbox | 积压量、投递延迟、投递失败数（`outbox_metrics_reporter.rs`） |
 | 控制面 | 集群节点状态、PFAU 阶段（`cluster-ops/src/metrics.rs`） |
-| 运维负荷 | OLU 预算消耗（`cluster-ops/src/olu_reporter.rs`） |
+| 运维负荷 | OLU 预算消耗（`cluster-ops/src/realm_lifecycle/olu_reporter.rs`） |
 
 指标端点由 `shared-platform/src/metrics_endpoint.rs` 暴露。
 

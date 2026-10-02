@@ -80,7 +80,7 @@ cargo run -p rgs-certgen -- --help
 
 OLU（运维负荷预算）上报。
 
-运维负荷预算是 ARC-026 引入的治理机制：为每个功能设定运维负荷上限，超限会触发评估。上报数据由 `cluster-ops` 的 `olu_reporter.rs` 消费。
+运维负荷预算是 ARC-026 引入的治理机制：为每个功能设定运维负荷上限，超限会触发评估。上报数据由 `cluster-ops` 的 `realm_lifecycle/olu_reporter.rs` 消费。
 
 机制上对应"新增功能不能让运维负担无限增长"——新功能上线的同时要说明它增加了多少运维成本。
 

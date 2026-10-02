@@ -22,7 +22,7 @@ Proto 风格指南见仓库 `docs/13-实现规格/RGS-SPEC-CROSS-002_gRPC_Proto�
 crates/<domain>/proto/<domain>/v1/<domain>.proto
 ```
 
-全仓共 22 个域契约文件：
+全仓共 23 份域契约文件：
 
 | 契约 | 路径 |
 |---|---|
